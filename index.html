@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>ZOMBIE APOCALYPSE VR – WebXR Survival Shooter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL / WebXR Canvas Container -->
+  <div id="game-container"></div>
+
+  <!-- Screen Effects Overlays -->
+  <div id="damage-vignette" class="screen-overlay hidden"></div>
+  <div id="low-health-pulse" class="screen-overlay hidden"></div>
+
+  <!-- Main Menu -->
+  <div id="main-menu" class="menu-screen">
+    <div class="menu-backdrop"></div>
+    <div class="embers-layer" aria-hidden="true"></div>
+
+    <div class="menu-content">
+      <div class="badge-row">
+        <span class="badge badge-vr">WEBXR • META QUEST 3 READY</span>
+        <span class="badge badge-desktop">DESKTOP FPS SUPPORTED</span>
+      </div>
+
+      <h1 class="game-title" data-text="ZOMBIE APOCALYPSE">
+        ZOMBIE<br /><span>APOCALYPSE</span>
+      </h1>
+      <p class="game-subtitle">OUTBREAK SECTOR 07 // SURVIVAL PROTOCOL</p>
+
+      <div class="mode-selector" role="group" aria-label="Game Mode">
+        <button id="mode-survival-btn" class="mode-btn active" data-mode="survival">
+          <span class="mode-title">SURVIVAL MODE</span>
+          <span class="mode-desc">Endless escalating waves • Permadeath</span>
+        </button>
+        <button id="mode-practice-btn" class="mode-btn" data-mode="practice">
+          <span class="mode-title">PRACTICE MODE</span>
+          <span class="mode-desc">No damage • Target &amp; weapon training</span>
+        </button>
+      </div>
+
+      <div class="menu-buttons">
+        <button id="btn-play" class="btn btn-primary">
+          <span class="btn-glow"></span>
+          ▶ PLAY DESKTOP
+        </button>
+        <button id="btn-vr" class="btn btn-vr" disabled>
+          <span class="btn-glow"></span>
+          🥽 ENTER VR (CHECKING...)
+        </button>
+        <div class="menu-secondary-row">
+          <button id="btn-instructions" class="btn btn-secondary">INSTRUCTIONS</button>
+          <button id="btn-settings" class="btn btn-secondary">SETTINGS</button>
+        </div>
+      </div>
+
+      <div id="vr-status-banner" class="vr-status">
+        Checking WebXR headset availability...
+      </div>
+    </div>
+  </div>
+
+  <!-- Instructions Modal -->
+  <div id="instructions-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="instructions-title">SURVIVAL BRIEFING &amp; CONTROLS</h2>
+        <button class="modal-close" data-close="instructions-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body controls-grid">
+        <div class="control-panel">
+          <h3>🥽 META QUEST 3 (VR)</h3>
+          <ul>
+            <li><strong>Left Thumbstick:</strong> Move around the street</li>
+            <li><strong>Right Thumbstick:</strong> Turn (Snap or Smooth)</li>
+            <li><strong>Right Trigger:</strong> Fire weapon</li>
+            <li><strong>Right Grip / A Button:</strong> Reload weapon</li>
+            <li><strong>B Button / Left Grip:</strong> Switch weapon (Pistol / Rifle)</li>
+            <li><strong>Headset:</strong> 6DoF head tracking &amp; aiming</li>
+          </ul>
+        </div>
+        <div class="control-panel">
+          <h3>🖥️ DESKTOP (MOUSE &amp; KEYBOARD)</h3>
+          <ul>
+            <li><strong>Click Screen:</strong> Lock mouse cursor to aim</li>
+            <li><strong>W A S D / Arrows:</strong> Move &amp; strafe</li>
+            <li><strong>Shift:</strong> Sprint</li>
+            <li><strong>Left Click:</strong> Shoot (hold for Rifle)</li>
+            <li><strong>R:</strong> Reload weapon</li>
+            <li><strong>1 / 2 or Scroll:</strong> Switch Pistol / Rifle</li>
+            <li><strong>ESC:</strong> Pause menu</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-tip">
+        <strong>Tactical Tip:</strong> Aim for the head for <strong>2.5x Critical Damage</strong>. Watch for flickering streetlights and listen for zombie growls from behind!
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="instructions-modal">UNDERSTOOD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title">SYSTEM &amp; AUDIO SETTINGS</h2>
+        <button class="modal-close" data-close="settings-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body settings-list">
+        <div class="setting-item">
+          <label for="setting-master-vol">Master Volume <span id="val-master-vol">80%</span></label>
+          <input type="range" id="setting-master-vol" min="0" max="100" value="80" />
+        </div>
+        <div class="setting-item">
+          <label for="setting-music-vol">Music Volume <span id="val-music-vol">55%</span></label>
+          <input type="range" id="setting-music-vol" min="0" max="100" value="55" />
+        </div>
+        <div class="setting-item">
+          <label for="setting-sfx-vol">SFX Volume <span id="val-sfx-vol">90%</span></label>
+          <input type="range" id="setting-sfx-vol" min="0" max="100" value="90" />
+        </div>
+        <div class="setting-item">
+          <label for="setting-sensitivity">Mouse Sensitivity <span id="val-sensitivity">1.0x</span></label>
+          <input type="range" id="setting-sensitivity" min="0.3" max="2.5" step="0.1" value="1.0" />
+        </div>
+        <div class="setting-item setting-row">
+          <label for="setting-vr-turn">VR Turning Mode</label>
+          <select id="setting-vr-turn">
+            <option value="snap" selected>Snap Turn (45° - Comfort)</option>
+            <option value="smooth">Smooth Turn</option>
+          </select>
+        </div>
+        <div class="setting-item setting-row">
+          <label for="setting-gfx">Graphics Quality (Quest 3 Optimization)</label>
+          <select id="setting-gfx">
+            <option value="high" selected>High (Shadows + Full Particles)</option>
+            <option value="quest">Quest 3 Performance (Balanced)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="settings-modal">SAVE &amp; CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game Desktop HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-card wave-card">
+        <div class="hud-label">WAVE</div>
+        <div id="hud-wave" class="hud-value">1</div>
+      </div>
+      <div class="hud-card remaining-card">
+        <div class="hud-label">HOSTILES LEFT</div>
+        <div id="hud-remaining" class="hud-value">0</div>
+      </div>
+      <div class="hud-card score-card">
+        <div class="hud-label">SCORE</div>
+        <div id="hud-score" class="hud-value">0</div>
+      </div>
+    </div>
+
+    <div id="wave-banner" class="wave-banner hidden">
+      <div id="wave-banner-text">WAVE 1</div>
+      <div id="wave-banner-sub">SURVIVE THE HORDE</div>
+    </div>
+
+    <!-- Crosshair & Hitmarker -->
+    <div id="crosshair" class="crosshair">
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-bottom"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-line ch-right"></span>
+      <span class="ch-dot"></span>
+    </div>
+    <div id="hitmarker" class="hitmarker hidden"></div>
+
+    <div id="click-to-lock" class="click-lock-prompt hidden">
+      CLICK ANYWHERE TO AIM &amp; SHOOT • PRESS ESC TO PAUSE
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-card health-card">
+        <div class="health-header">
+          <span class="hud-label">VITALS</span>
+          <span id="hud-mode-tag" class="mode-tag">SURVIVAL</span>
+        </div>
+        <div class="health-bar-track">
+          <div id="hud-health-fill" class="health-bar-fill" style="width: 100%"></div>
+        </div>
+        <div id="hud-health-text" class="health-text">100 / 100</div>
+      </div>
+
+      <div class="hud-card ammo-card">
+        <div class="weapon-row">
+          <span id="hud-weapon-name" class="weapon-name">M9 TACTICAL</span>
+          <span class="weapon-hint">[1/2]</span>
+        </div>
+        <div class="ammo-display">
+          <span id="hud-ammo" class="ammo-current">15</span>
+          <span class="ammo-sep">/</span>
+          <span id="hud-mag" class="ammo-max">15</span>
+        </div>
+        <div id="hud-reload-status" class="reload-status">[R] RELOAD</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Menu -->
+  <div id="pause-menu" class="modal hidden">
+    <div class="modal-card pause-card">
+      <h2>GAME PAUSED</h2>
+      <p class="pause-sub">Sector 07 — Combat Suspended</p>
+      <div class="pause-buttons">
+        <button id="btn-resume" class="btn btn-primary">RESUME</button>
+        <button id="btn-pause-settings" class="btn btn-secondary">SETTINGS</button>
+        <button id="btn-pause-restart" class="btn btn-secondary">RESTART</button>
+        <button id="btn-pause-menu" class="btn btn-danger">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameover-screen" class="modal hidden">
+    <div class="modal-card gameover-card">
+      <div class="gameover-tag">SIGNAL LOST // SURVIVOR DOWN</div>
+      <h2 class="gameover-title">GAME OVER</h2>
+      <div class="gameover-stats">
+        <div class="stat-box">
+          <span class="stat-label">FINAL SCORE</span>
+          <span id="go-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">WAVES SURVIVED</span>
+          <span id="go-waves" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">ZOMBIES ELIMINATED</span>
+          <span id="go-kills" class="stat-value">0</span>
+        </div>
+      </div>
+      <div class="gameover-buttons">
+        <button id="btn-go-restart" class="btn btn-primary">PLAY AGAIN</button>
+        <button id="btn-go-menu" class="btn btn-secondary">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
